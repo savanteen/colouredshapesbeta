@@ -1,0 +1,518 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Coloured Shapes</title>
+<style>
+*{box-sizing:border-box;margin:0;padding:0}
+body{font-family:system-ui,sans-serif;background:#f5f4f0;color:#1a1a1a;padding:.75rem}
+h1{font-size:18px;font-weight:600;margin-bottom:3px}
+.sub{font-size:12px;color:#666;margin-bottom:1rem}
+.lbl{font-size:10px;font-weight:700;color:#888;text-transform:uppercase;letter-spacing:.06em;margin:.9rem 0 5px}
+.board{display:grid;grid-template-columns:repeat(3,1fr);gap:6px;margin-bottom:.3rem}
+.cell{background:#fff;border:1px solid #ddd;border-radius:8px;min-height:64px;display:flex;flex-direction:column;align-items:center;justify-content:center;position:relative;padding:4px}
+.cell.solved{border:2px solid #3B6D11;background:#f0f9e8}
+.cell.wflash{background:#FDECEA;border:2px solid #E24B4A}
+.wstamp{display:none;flex-direction:column;align-items:center;gap:1px}
+.cell.wflash .wstamp{display:flex}
+.pnum{position:absolute;top:3px;left:6px;font-size:10px;color:#bbb}
+.cname{font-size:10px;color:#555;margin-top:2px;text-align:center;line-height:1.2}
+.two-col{display:grid;grid-template-columns:1fr 1fr;gap:.75rem;margin-bottom:.3rem}
+@media(max-width:500px){.two-col{grid-template-columns:1fr}}
+.scores{display:flex;gap:7px;flex-wrap:wrap;margin-bottom:.6rem}
+.sc{background:#fff;border:1px solid #ddd;border-radius:8px;padding:6px 12px;font-size:11px;color:#666;flex:1;min-width:60px}
+.sc span{display:block;font-size:18px;font-weight:600;color:#1a1a1a}
+.tbadge{display:inline-block;font-size:12px;padding:3px 10px;border-radius:20px;background:#EBF4FF;color:#185FA5;margin-bottom:.5rem;font-weight:600}
+.rev-row{display:flex;gap:6px;flex-wrap:wrap;margin-bottom:.3rem}
+.rpill{display:flex;align-items:center;gap:5px;background:#fff;border:1px solid #ddd;border-radius:8px;padding:4px 9px;font-size:12px}
+.wbanner{background:#FDECEA;border:2px solid #E24B4A;border-radius:10px;padding:10px 14px;margin-bottom:.7rem;font-size:14px;font-weight:700;color:#A32D2D;display:flex;align-items:center;gap:8px}
+.elim-grid{display:grid;grid-template-columns:repeat(3,1fr);gap:5px;margin-bottom:.5rem}
+.ecell{background:#fff;border:1px solid #ddd;border-radius:7px;padding:5px 6px;font-size:11px}
+.echdr{font-weight:700;color:#333;margin-bottom:3px}
+.chip{display:inline-block;padding:2px 5px;border-radius:4px;margin:1px;font-size:10px;background:#f5f4f0;border:1px solid #ddd;color:#555}
+.chip.out{background:#FCEBEB;color:#A32D2D;text-decoration:line-through;border-color:#F7C1C1;opacity:.7}
+.chip.sure{background:#EAF3DE;color:#3B6D11;font-weight:700;border-color:#C0DD97}
+.cluelog{background:#fff;border:1px solid #ddd;border-radius:8px;padding:8px 10px;margin-bottom:.5rem;font-size:12px;line-height:1.8;max-height:180px;overflow-y:auto}
+.cpos-blk{margin-bottom:4px;padding-bottom:3px;border-bottom:1px solid #eee}
+.cpos-blk:last-child{border:none;margin:0}
+.cpos-hdr{font-weight:700;color:#333;margin-bottom:1px}
+.cq{padding-left:10px;color:#666}
+.cq.yes{color:#3B6D11}
+.cq.no{color:#A32D2D}
+.evlog{background:#fff;border:1px solid #ddd;border-radius:8px;max-height:130px;overflow-y:auto;padding:6px 10px;margin-bottom:.7rem;font-size:12px;line-height:1.8}
+.le{border-bottom:1px solid #f0f0f0}
+.le:last-child{border:none}
+.le.eng{color:#999}.le.you{color:#1a1a1a}.le.ai{color:#185FA5}
+.le.ok{color:#3B6D11;font-weight:600}.le.bad{color:#A32D2D;font-weight:600}
+.phase-lbl{font-size:13px;font-weight:700;color:#185FA5;margin-bottom:6px}
+.dimmed{opacity:.4;pointer-events:none;user-select:none}
+.pos-btns{display:flex;gap:6px;flex-wrap:wrap;margin-bottom:8px}
+.pbtn{min-width:48px;min-height:48px;border-radius:8px;border:1.5px solid #ccc;background:#fff;font-size:15px;font-weight:600;color:#555;cursor:pointer;display:inline-flex;align-items:center;justify-content:center}
+.pbtn.sel{background:#1a1a1a;color:#fff;border-color:#1a1a1a}
+.clue-row{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-bottom:8px}
+.combo-grid{display:grid;grid-template-columns:repeat(3,1fr);gap:7px;margin-bottom:10px}
+.ctile{background:#fff;border:1.5px solid #ccc;border-radius:9px;padding:10px 4px;text-align:center;cursor:pointer;min-height:68px;display:flex;flex-direction:column;align-items:center;justify-content:center}
+.ctile.ctile-sel{background:#1a1a1a;color:#fff;border-color:#1a1a1a}
+.ctile.ctile-out{background:#f5f4f0;color:#bbb;text-decoration:line-through;cursor:default;border-color:#eee;pointer-events:none}
+.ctile.ctile-wrong{background:#FDECEA;color:#c0392b;text-decoration:line-through;cursor:default;border-color:#F7C1C1;pointer-events:none}
+.ctile-icon{font-size:20px;display:block;margin-bottom:2px}
+.ctile-lbl{font-size:10px;line-height:1.3}
+.coach{background:#fffbe6;border:1.5px solid #EF9F27;border-radius:10px;padding:10px 12px;margin-bottom:.7rem;display:flex;align-items:flex-start;gap:8px}
+.coach-face{font-size:22px;flex-shrink:0}
+.coach-txt{font-size:13px;color:#633806;font-style:italic;line-height:1.5}
+.hiscore{background:#fff;border:1px solid #ddd;border-radius:8px;padding:8px 10px;margin-bottom:.7rem;overflow-x:auto}
+.hiscore table{width:100%;font-size:11px;border-collapse:collapse;min-width:320px}
+.hiscore th{text-align:left;color:#888;font-weight:700;padding:3px 5px;border-bottom:1px solid #eee}
+.hiscore td{padding:3px 5px;color:#333}
+.hiscore tr.best td{color:#3B6D11;font-weight:700}
+select{font-size:15px;padding:9px 10px;border-radius:8px;border:1px solid #ccc;background:#fff;color:#1a1a1a;width:100%}
+.btn{display:inline-block;font-size:15px;font-weight:600;padding:12px 18px;border-radius:8px;border:1.5px solid #ccc;background:#fff;color:#1a1a1a;cursor:pointer;text-align:center;min-height:48px;width:100%;margin-top:4px}
+.btn-pri{background:#1a1a1a;color:#fff;border-color:#1a1a1a}
+.btn:disabled{opacity:.4}
+.gap{height:8px}
+</style>
+</head>
+<body>
+<h1>Coloured Shapes</h1>
+<p class="sub">Guess all 6 of Claude's hidden coloured shapes before Claude guesses yours.</p>
+
+<div id="start-screen">
+  <div style="height:.5rem"></div>
+  <div class="btn btn-pri" onclick="startGame()">Deal cards and start game</div>
+</div>
+
+<div id="game-screen" style="display:none">
+  <div id="coach-wrap"></div>
+  <div id="wbanner-wrap"></div>
+  <div id="badge-wrap"></div>
+  <div id="stats-wrap"></div>
+  <div class="two-col">
+    <div>
+      <div class="lbl">Claude's board</div>
+      <div id="cboard" class="board"></div>
+      <div class="lbl">Your revealed</div>
+      <div id="hrev" class="rev-row"></div>
+      <div class="lbl">Claude's revealed</div>
+      <div id="crev" class="rev-row"></div>
+    </div>
+    <div>
+      <div class="lbl">Your board</div>
+      <div id="hboard" class="board"></div>
+    </div>
+  </div>
+  <div class="lbl">Elimination tracker</div>
+  <div id="elim-wrap" class="elim-grid"></div>
+  <div class="lbl">Clue log</div>
+  <div id="clue-wrap" class="cluelog"></div>
+  <div class="lbl">Event log</div>
+  <div id="evlog" class="evlog"></div>
+  <div id="ctrl-wrap"></div>
+  <div id="score-wrap"></div>
+</div>
+
+<script>
+var COLORS=['Red','Blue','Yellow'];
+var SHAPES=['Circle','Triangle','Square'];
+var SYM={Circle:'●',Triangle:'▲',Square:'■'};
+var HEX={Red:'#E24B4A',Blue:'#378ADD',Yellow:'#D97706'};
+var S=null, wrongFlashPos=null;
+
+var COACH={
+  wrongGuess:["A monkey could have guessed that!","My nan would've got that right...","Did you just guess with your eyes closed?","I've seen better deduction from a goldfish.","Really? REALLY?","I'm not angry, I'm just disappointed.","Even the shapes feel embarrassed for you."],
+  correctGuess:["Oh wow, you actually got one!","Broken clock, twice a day.","I'll allow it.","Hm. Not bad. For a beginner.","Don't let it go to your head.","Fine. You got one."],
+  correctEasy:["That one was basically free.","Congratulations on the obvious one.","Even I would've got that one.","A monkey could have guessed that!"],
+  multiYes:["Ooh yes! Now figure out WHICH one. Tee hee.","Yes... but WHERE? Good luck!","Somewhere in there. Your problem now."],
+  multiNo:["None of those! Bold question.","Eliminated the whole group!","Zero for zero. Consistent."],
+  singleYes:["A clue! Try not to waste it.","Yes! Think before you guess.","Information obtained. Use wisely."],
+  singleNo:["No! Cross it off.","Negative. Back to the drawing board.","Nope! Narrowing it down."],
+  claudeRight:["Claude got one! Are you even trying?","The robot is beating you.","Embarrassing. Claude didn't even sweat."],
+  claudeWrong:["Ha! Even Claude messes up.","The robot blundered!","Claude is confused. For now."],
+  win:["You won! I'm genuinely shocked.","Fine. You won. Don't make it weird.","Against all odds... you did it."],
+  lose:["Claude wins. Let that sink in.","Beaten by a robot. How does that feel?","Claude sends its victory dance."],
+  tie:["A tie?! Couldn't even beat a robot cleanly.","A draw. Nobody wins. Nobody cares."],
+  bonus:["Bonus! Try to make it count.","Another chance! Please don't blow it."],
+};
+function pick(k){var a=COACH[k];return a[Math.floor(Math.random()*a.length)];}
+
+function loadScores(){try{return JSON.parse(localStorage.getItem('csScores')||'[]');}catch(e){return[];}}
+function saveScore(e){var s=loadScores();s.unshift(e);if(s.length>10)s=s.slice(0,10);try{localStorage.setItem('csScores',JSON.stringify(s));}catch(ex){}}
+
+function allP(){var a=[];for(var i=0;i<COLORS.length;i++)for(var j=0;j<SHAPES.length;j++)a.push({color:COLORS[i],shape:SHAPES[j]});return a;}
+function shuf(a){var b=a.slice();for(var i=b.length-1;i>0;i--){var j=Math.floor(Math.random()*(i+1));var t=b[i];b[i]=b[j];b[j]=t;}return b;}
+function pl(p){return p.color+' '+p.shape;}
+function ico(p,sz){return '<span style="color:'+HEX[p.color]+';font-size:'+(sz||18)+'px">'+SYM[p.shape]+'</span>';}
+function lg(t,x){S.log.push({t:t,x:x});var e=document.getElementById('evlog');if(e){e.scrollTop=e.scrollHeight;}}
+
+function startGame(){
+  document.getElementById('start-screen').style.display='none';
+  document.getElementById('game-screen').style.display='block';
+  wrongFlashPos=null;
+  var h=shuf(allP()),c=shuf(allP());
+  S={
+    hB:h.slice(0,6),hR:h.slice(6,8),hX:h[8],
+    cB:c.slice(0,6),cR:c.slice(6,8),cX:c[8],
+    hG:[],cG:[],log:[],
+    turn:'human',phase:'clue',over:false,tieChance:false,
+    hK:{},cK:{},clueLog:[],
+    lastWrong:null,wrongGuesses:{},selCombo:null,selPos:[],
+    humanTurns:0,humanGuessTotal:0,humanClues:0,coach:null
+  };
+  for(var i=1;i<=6;i++){S.hK[i]={col:{},shp:{}};S.cK[i]={col:{},shp:{}};S.wrongGuesses[i]=[];}
+  lg('eng','Boards dealt!');
+  lg('eng','Your revealed: '+pl(S.hR[0])+' and '+pl(S.hR[1])+'.');
+  lg('eng','Claude revealed: '+pl(S.cR[0])+' and '+pl(S.cR[1])+'.');
+  lg('eng','Your turn — ask a clue first, then guess.');
+  render();
+}
+
+function getPoss(pos){
+  var k=S.hK[pos];
+  var excl=S.cR.concat(S.hG.map(function(p){return S.cB[p-1];}));
+  var wg={};
+  (S.wrongGuesses[pos]||[]).forEach(function(w){wg[w.col+' '+w.shp]=true;});
+  var out=[];
+  for(var i=0;i<COLORS.length;i++){
+    for(var j=0;j<SHAPES.length;j++){
+      var c=COLORS[i],s=SHAPES[j],key=c+' '+s;
+      if(excl.some(function(p){return p.color===c&&p.shape===s;}))continue;
+      if(wg[key])continue;
+      if(k.col[c]===false)continue;
+      if(k.shp[s]===false)continue;
+      out.push({color:c,shape:s});
+    }
+  }
+  if(!out.length){
+    for(var i=0;i<COLORS.length;i++)for(var j=0;j<SHAPES.length;j++){
+      var c=COLORS[i],s=SHAPES[j],key=c+' '+s;
+      if(!excl.some(function(p){return p.color===c&&p.shape===s;})&&!wg[key])out.push({color:c,shape:s});
+    }
+  }
+  if(!out.length){
+    for(var i=0;i<COLORS.length;i++)for(var j=0;j<SHAPES.length;j++){
+      var c=COLORS[i],s=SHAPES[j];
+      if(!excl.some(function(p){return p.color===c&&p.shape===s;}))out.push({color:c,shape:s});
+    }
+  }
+  return out;
+}
+
+function togglePos(p){
+  if(!S||S.phase!=='clue')return;
+  var i=S.selPos.indexOf(p);
+  if(i>=0)S.selPos.splice(i,1);else S.selPos.push(p);
+  renderPosBtns();
+}
+
+function renderPosBtns(){
+  var wrap=document.getElementById('pos-btns');
+  if(!wrap)return;
+  var unsolved=[1,2,3,4,5,6].filter(function(x){return!S.hG.includes(x);});
+  wrap.innerHTML=unsolved.map(function(n){
+    return '<div class="pbtn'+(S.selPos.indexOf(n)>=0?' sel':'')+'" onclick="togglePos('+n+')">'+n+'</div>';
+  }).join('');
+}
+
+function syncCluVal(){
+  var type=document.getElementById('ct').value;
+  var cv=document.getElementById('cv');
+  if(!cv)return;
+  cv.innerHTML='';
+  var opts=type==='color'?COLORS:SHAPES;
+  opts.forEach(function(v){var o=document.createElement('option');o.value=v;o.text=v;cv.appendChild(o);});
+}
+
+function askClue(){
+  if(!S||S.over||S.turn!=='human'||S.phase!=='clue')return;
+  var positions=S.selPos.slice();
+  if(!positions.length){alert('Tap at least one position first.');return;}
+  var type=document.getElementById('ct').value;
+  var val=document.getElementById('cv').value;
+  S.humanClues++;S.humanTurns++;
+  var posLabel=positions.length===1?'pos '+positions[0]:'pos ['+positions.join(',')+']';
+  lg('you','Q '+posLabel+' — '+type+' "'+val+'"?');
+  if(positions.length===1){
+    var pos=positions[0],p=S.cB[pos-1];
+    var ans=(type==='color')?(p.color===val):(p.shape===val);
+    if(type==='color'){
+      if(ans){COLORS.filter(function(c){return c!==val;}).forEach(function(c){S.hK[pos].col[c]=false;});}
+      else{S.hK[pos].col[val]=false;}
+    } else {
+      if(ans){SHAPES.filter(function(s){return s!==val;}).forEach(function(s){S.hK[pos].shp[s]=false;});}
+      else{S.hK[pos].shp[val]=false;}
+    }
+    S.clueLog.push({pos:pos,type:type,val:val,ans:ans,multi:false});
+    lg('eng','Engine: '+(ans?'Yes ✓':'No ✗'));
+    S.coach=pick(ans?'singleYes':'singleNo');
+  } else {
+    var ans=positions.some(function(pos){var p=S.cB[pos-1];return(type==='color')?(p.color===val):(p.shape===val);});
+    if(!ans)positions.forEach(function(pos){if(type==='color')S.hK[pos].col[val]=false;else S.hK[pos].shp[val]=false;});
+    S.clueLog.push({positions:positions,type:type,val:val,ans:ans,multi:true});
+    lg('eng','Engine: '+(ans?'Yes ✓ (at least one)':'No ✗ (none)'));
+    S.coach=pick(ans?'multiYes':'multiNo');
+  }
+  S.selPos=[];S.lastWrong=null;S.phase='guess';
+  render();
+}
+
+function getCurGuessPos(){
+  var el=document.getElementById('gp');
+  if(el)return parseInt(el.value);
+  return [1,2,3,4,5,6].find(function(p){return!S.hG.includes(p);})||1;
+}
+
+function buildComboGrid(pos){
+  var poss=getPoss(pos);
+  var possSet={};poss.forEach(function(p){possSet[p.color+' '+p.shape]=true;});
+  var wrong={};(S.wrongGuesses[pos]||[]).forEach(function(w){wrong[w.col+' '+w.shp]=true;});
+  var sel=S.selCombo||'';
+  var html='<div class="combo-grid">';
+  for(var i=0;i<COLORS.length;i++)for(var j=0;j<SHAPES.length;j++){
+    var c=COLORS[i],s=SHAPES[j],key=c+' '+s;
+    var inP=possSet[key];
+    var isWrong=!inP&&wrong[key];
+    var isOut=!inP&&!isWrong;
+    var isSel=inP&&sel===key;
+    var cls='ctile'+(isWrong?' ctile-wrong':isOut?' ctile-out':isSel?' ctile-sel':'');
+    var onclick=inP?'onclick="selCombo(\''+c+'\',\''+s+'\')"':'';
+    html+='<div class="'+cls+'" '+onclick+'>'
+      +'<span class="ctile-icon" style="color:'+(inP?HEX[c]:'inherit')+'">'+SYM[s]+'</span>'
+      +'<span class="ctile-lbl">'+c+'<br>'+s+'</span></div>';
+  }
+  return html+'</div>';
+}
+
+function selCombo(c,s){
+  var key=c+' '+s;
+  S.selCombo=S.selCombo===key?null:key;
+  var wrap=document.getElementById('combo-grid-wrap');
+  if(wrap)wrap.innerHTML=buildComboGrid(getCurGuessPos());
+  var btn=document.getElementById('gbtn');
+  if(btn){btn.disabled=!S.selCombo;btn.innerHTML=S.selCombo?'Guess — '+S.selCombo+' ↗':'Guess ↗';}
+}
+
+function onPosChange(){
+  S.selCombo=null;
+  var pos=getCurGuessPos();
+  var wrap=document.getElementById('combo-grid-wrap');
+  if(wrap)wrap.innerHTML=buildComboGrid(pos);
+  var btn=document.getElementById('gbtn');
+  if(btn){btn.disabled=true;btn.innerHTML='Guess ↗';}
+}
+
+function makeGuess(){
+  if(!S||S.over||S.turn!=='human')return;
+  var pos=getCurGuessPos();
+  if(!S.selCombo){lg('eng','Tap a piece first.');render();return;}
+  var parts=S.selCombo.split(' '),col=parts[0],shp=parts[1];
+  S.selCombo=null;
+  if(S.hG.indexOf(pos)>=0){lg('eng','Already solved pos '+pos+'!');render();return;}
+  var p=S.cB[pos-1];
+  var ok=(p.color===col&&p.shape===shp);
+  S.lastWrong=null;S.humanGuessTotal++;
+  lg('you','Guess pos '+pos+': '+col+' '+shp);
+  if(ok){
+    wrongFlashPos=null;
+    var wasObvious=getPoss(pos).length===1;
+    S.coach=pick(wasObvious?'correctEasy':'correctGuess');
+    lg('ok','Correct! Pos '+pos+' = '+pl(p)+'.');
+    S.hG.push(pos);
+    if(S.hG.length===6){
+      S.tieChance=true;
+      lg('ok','You found all 6! Claude gets one final turn to tie.');
+      S.turn='claude';S.phase='clue';render();setTimeout(claudeTurn,900);return;
+    }
+    S.coach=pick('bonus');
+    lg('eng','Bonus — guess again, no clue needed.');
+    S.phase='bonus';render();return;
+  } else {
+    wrongFlashPos=pos;
+    S.lastWrong={pos:pos,col:col,shp:shp};
+    S.coach=pick('wrongGuess');
+    S.wrongGuesses[pos].push({col:col,shp:shp});
+    lg('bad','WRONG at pos '+pos+': '+col+' '+shp+'. Claude\'s turn.');
+    S.phase='clue';S.turn='claude';
+    render();setTimeout(claudeTurn,1000);
+  }
+}
+
+function claudeTurn(){
+  if(S.over)return;
+  var rem=[];for(var i=1;i<=6;i++)if(S.cG.indexOf(i)<0)rem.push(i);
+  if(!rem.length){endGame();return;}
+  var tgt=rem[Math.floor(Math.random()*rem.length)];
+  var p=S.hB[tgt-1],ck=S.cK[tgt];
+  var uCol=COLORS.filter(function(c){return ck.col[c]===undefined;});
+  var uShp=SHAPES.filter(function(s){return ck.shp[s]===undefined;});
+  var type,val;
+  if(uCol.length&&(!uShp.length||Math.random()<.5)){type='color';val=uCol[Math.floor(Math.random()*uCol.length)];}
+  else if(uShp.length){type='shape';val=uShp[Math.floor(Math.random()*uShp.length)];}
+  else{type='color';val=COLORS[Math.floor(Math.random()*COLORS.length)];}
+  var ans=(type==='color')?(p.color===val):(p.shape===val);
+  if(type==='color')ck.col[val]=ans;else ck.shp[val]=ans;
+  lg('ai','Claude asks pos '+tgt+' — '+type+' "'+val+'"?');
+  lg('eng','Engine: '+(ans?'Yes ✓':'No ✗'));
+  render();
+  setTimeout(function(){
+    var excl=S.hR.concat(S.cG.map(function(i){return S.hB[i-1];}));
+    var poss=[];
+    for(var i=0;i<COLORS.length;i++)for(var j=0;j<SHAPES.length;j++){
+      var c=COLORS[i],s=SHAPES[j];
+      if(excl.some(function(x){return x.color===c&&x.shape===s;}))continue;
+      var cf=false;for(var col in ck.col){if((ck.col[col]===true&&col!==c)||(ck.col[col]===false&&col===c)){cf=true;break;}}if(cf)continue;
+      var sf=false;for(var shp in ck.shp){if((ck.shp[shp]===true&&shp!==s)||(ck.shp[shp]===false&&shp===s)){sf=true;break;}}if(sf)continue;
+      poss.push({color:c,shape:s});
+    }
+    if(!poss.length)poss=[p];
+    var g=poss[Math.floor(Math.random()*poss.length)];
+    var ok=(p.color===g.color&&p.shape===g.shape);
+    lg('ai','Claude guesses pos '+tgt+': '+pl(g));
+    if(ok){
+      lg('ok','Correct! Claude found '+pl(p)+'.');
+      S.coach=pick('claudeRight');
+      S.cG.push(tgt);
+      if(S.tieChance){endGame();return;}
+      if(S.cG.length===6){endGame();return;}
+      lg('ai','Claude bonus guess!');
+      render();setTimeout(claudeTurn,900);
+    } else {
+      lg('bad','Claude wrong. Your turn.');
+      if(S.tieChance){endGame();return;}
+      S.coach=pick('claudeWrong');
+      wrongFlashPos=null;S.lastWrong=null;S.selCombo=null;S.selPos=[];
+      S.turn='human';S.phase='clue';render();
+    }
+  },800);
+}
+
+function endGame(){
+  S.over=true;wrongFlashPos=null;S.lastWrong=null;
+  var h=S.hG.length,c=S.cG.length;
+  var result=h>c?'win':c>h?'lose':'tie';
+  S.coach=pick(result);
+  if(h>c)lg('ok','You win! '+h+' vs Claude '+c+'.');
+  else if(c>h)lg('bad','Claude wins! '+c+' vs your '+h+'.');
+  else lg('eng','Tie! Both found '+h+'.');
+  saveScore({result:result,humanGuesses:h,humanTotal:S.humanGuessTotal,turns:S.humanTurns,clues:S.humanClues,
+    date:new Date().toLocaleDateString('en-SG',{day:'numeric',month:'short'})});
+  render();
+}
+
+function set(id,html){var e=document.getElementById(id);if(e)e.innerHTML=html;}
+
+function render(){
+  if(!S)return;
+  // boards
+  var cBH='',hBH='';
+  for(var i=0;i<6;i++){
+    var pos=i+1,ok=S.hG.indexOf(pos)>=0,p=S.cB[i],flash=wrongFlashPos===pos;
+    var inner=ok?ico(p,20)+'<div class="cname">'+pl(p)+'</div>'
+      :flash&&S.lastWrong?'<div class="wstamp"><div style="font-size:22px;color:#E24B4A;font-weight:700">✕</div><div style="font-size:9px;color:#A32D2D;font-weight:600">'+S.lastWrong.col+' '+S.lastWrong.shp+'</div></div>'
+      :'<span style="font-size:20px;color:#ccc">?</span>';
+    cBH+='<div class="cell'+(ok?' solved':'')+(flash?' wflash':'')+'"><div class="pnum">'+pos+'</div>'+inner+'</div>';
+  }
+  for(var i=0;i<6;i++){
+    var pos=i+1,ok=S.cG.indexOf(pos)>=0,p=S.hB[i];
+    hBH+='<div class="cell'+(ok?' solved':'')+'"><div class="pnum">'+pos+'</div>'+(ok?ico(p,20)+'<div class="cname">'+pl(p)+'</div>':'<span style="font-size:20px;color:#ccc">?</span>')+'</div>';
+  }
+  set('cboard',cBH);set('hboard',hBH);
+  // revealed
+  set('hrev',S.hR.map(function(p){return'<div class="rpill">'+ico(p)+' '+pl(p)+'</div>';}).join(''));
+  set('crev',S.cR.map(function(p){return'<div class="rpill">'+ico(p)+' '+pl(p)+'</div>';}).join(''));
+  // elim
+  var elimH='';
+  for(var i=1;i<=6;i++){
+    if(S.hG.indexOf(i)>=0)continue;
+    var poss=getPoss(i),chips='';
+    for(var ci=0;ci<COLORS.length;ci++)for(var si=0;si<SHAPES.length;si++){
+      var c=COLORS[ci],s=SHAPES[si];
+      var inP=poss.some(function(p){return p.color===c&&p.shape===s;});
+      var sure=poss.length===1&&inP;
+      chips+='<span class="chip'+(inP?sure?' sure':'':' out')+'">'+c[0]+s.slice(0,2)+'</span>';
+    }
+    elimH+='<div class="ecell"><div class="echdr">Pos '+i+'</div>'+chips+'</div>';
+  }
+  set('elim-wrap',elimH||'<div style="font-size:12px;color:#aaa;padding:4px">All solved!</div>');
+  // clue log
+  var clH='';
+  if(!S.clueLog.length){clH='<div style="color:#aaa">No clues asked yet.</div>';}
+  else{
+    var byPos={},multi=[];
+    S.clueLog.forEach(function(e){if(e.multi)multi.push(e);else{if(!byPos[e.pos])byPos[e.pos]=[];byPos[e.pos].push(e);}});
+    var sH=Object.keys(byPos).sort(function(a,b){return+a-+b;}).map(function(pos){
+      return'<div class="cpos-blk"><div class="cpos-hdr">Position '+pos+'</div>'
+        +byPos[pos].map(function(e){return'<div class="cq '+(e.ans?'yes':'no')+'">'+(e.type==='color'?'Color':'Shape')+' "'+e.val+'" → '+(e.ans?'Yes ✓':'No ✗')+'</div>';}).join('')+'</div>';
+    }).join('');
+    var mH=multi.map(function(e){
+      return'<div class="cpos-blk"><div class="cpos-hdr" style="color:#854F0B">Pos ['+e.positions.join(',')+'] group</div>'
+        +'<div class="cq '+(e.ans?'yes':'no')+'">'+(e.type==='color'?'Color':'Shape')+' "'+e.val+'" → '+(e.ans?'Yes ✓ (one or more)':'No ✗ (none)')+'</div></div>';
+    }).join('');
+    clH=sH+mH;
+  }
+  set('clue-wrap',clH);
+  // event log
+  set('evlog',S.log.slice(-30).map(function(e){return'<div class="le '+e.t+'">'+e.x+'</div>';}).join(''));
+  var el=document.getElementById('evlog');if(el)el.scrollTop=el.scrollHeight;
+  // controls
+  var ctrlH='';
+  if(!S.over&&S.turn==='human'){
+    var avail=[1,2,3,4,5,6].filter(function(p){return S.hG.indexOf(p)<0;});
+    if(S.phase==='clue'){
+      var unsolved=[1,2,3,4,5,6].filter(function(p){return S.hG.indexOf(p)<0;});
+      ctrlH='<div class="phase-lbl">Step 1 — tap positions to ask about</div>'
+        +'<div class="pos-btns" id="pos-btns">'+unsolved.map(function(n){return'<div class="pbtn'+(S.selPos.indexOf(n)>=0?' sel':'')+'" onclick="togglePos('+n+')">'+n+'</div>';}).join('')+'</div>'
+        +'<div class="clue-row">'
+        +'<select id="ct" onchange="syncCluVal()"><option value="color">Color</option><option value="shape">Shape</option></select>'
+        +'<select id="cv">'+COLORS.map(function(c){return'<option value="'+c+'">'+c+'</option>';}).join('')+'</select>'
+        +'</div>'
+        +'<div class="btn btn-pri" onclick="askClue()">Ask clue ↗</div>'
+        +'<div style="height:1rem"></div>'
+        +'<div class="phase-lbl dimmed">Step 2 — guess (after asking clue)</div>'
+        +'<div class="combo-grid dimmed">'+Array(9).fill('<div class="ctile ctile-out"><span class="ctile-icon">?</span></div>').join('')+'</div>';
+    } else {
+      var isBonus=S.phase==='bonus';
+      var curPos=getCurGuessPos();
+      ctrlH=(isBonus?'<div class="phase-lbl" style="color:#3B6D11">Bonus! Guess again — no clue needed</div>':'<div class="phase-lbl">Step 2 — pick position then piece</div>')
+        +'<div style="margin-bottom:8px"><select id="gp" onchange="onPosChange()">'+avail.map(function(n){return'<option value="'+n+'"'+(n===curPos?' selected':'')+'>Position '+n+'</option>';}).join('')+'</select></div>'
+        +'<div id="combo-grid-wrap">'+buildComboGrid(curPos)+'</div>'
+        +'<button id="gbtn" class="btn btn-pri" onclick="makeGuess()" '+(S.selCombo?'':'disabled')+'>'+( S.selCombo?'Guess — '+S.selCombo+' ↗':'Guess ↗')+'</button>';
+    }
+  }
+  set('ctrl-wrap',ctrlH);
+  // badge + stats
+  var badge=S.over?'Game over':S.turn==='human'?(S.phase==='clue'?'Your turn — ask a clue':S.phase==='bonus'?'Your turn — bonus!':'Your turn — guess'):"Claude's turn...";
+  set('badge-wrap','<div class="tbadge">'+badge+'</div>');
+  set('stats-wrap','<div class="scores">'
+    +'<div class="sc">Your finds<span>'+S.hG.length+'/6</span></div>'
+    +'<div class="sc">Claude<span>'+S.cG.length+'/6</span></div>'
+    +'<div class="sc">Turns<span>'+S.humanTurns+'</span></div>'
+    +'<div class="sc">Guesses<span>'+S.humanGuessTotal+'</span></div>'
+    +'<div class="sc">Clues<span>'+S.humanClues+'</span></div>'
+    +'</div>');
+  set('coach-wrap',S.coach?'<div class="coach"><div class="coach-face">🧐</div><div class="coach-txt">'+S.coach+'</div></div>':'');
+  set('wbanner-wrap',S.lastWrong?'<div class="wbanner"><span style="font-size:20px">✕</span> Wrong! "'+S.lastWrong.col+' '+S.lastWrong.shp+'" not at pos '+S.lastWrong.pos+'. Claude\'s turn.</div>':'');
+  // scores at end
+  if(S.over){
+    var scores=loadScores();
+    var best=Math.min.apply(null,scores.filter(function(x){return x.result==='win';}).map(function(x){return x.turns;}).concat([999]));
+    var rows=scores.map(function(x,i){
+      var isBest=x.result==='win'&&x.turns===best;
+      return'<tr'+(isBest?' class="best"':'')+'><td>'+(x.result==='win'?'Win':x.result==='lose'?'Loss':'Tie')+'</td>'
+        +'<td>'+x.humanGuesses+'/6</td><td>'+x.humanTotal+'</td><td>'+x.turns+'</td><td>'+x.clues+'</td><td>'+x.date+'</td></tr>';
+    }).join('');
+    set('score-wrap','<div class="lbl">High scores</div><div class="hiscore"><table><tr><th>Result</th><th>Found</th><th>Guesses</th><th>Turns</th><th>Clues</th><th>Date</th></tr>'+rows+'</table></div>'
+      +'<div style="height:8px"></div>'
+      +'<div class="btn btn-pri" onclick="newGame()">New game</div>');
+  } else {
+    set('score-wrap','');
+  }
+}
+
+function newGame(){
+  document.getElementById('game-screen').style.display='none';
+  document.getElementById('start-screen').style.display='block';
+  S=null;wrongFlashPos=null;
+}
+</script>
+</body>
+</html>
